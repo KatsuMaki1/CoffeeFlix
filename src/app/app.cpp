@@ -147,7 +147,7 @@ void draw_rail() {
     static bool rail_focus = false;
     bool focus_now = false;
     if (scroll_rail) {
-        const float content = 12 + n * RAIL_STEP, view = H - RAIL_TOP;
+        const float content = 12 + n * RAIL_STEP, view = H - RAIL_TOP - 76;
         scroll_drag(id("rail_scroll"), Rect(0, RAIL_TOP, w + 40, view), true, content, view);
         rail_scroll = scroll_follow(id("rail_scroll"), rail_fa, rail_fb, view, content, 30, rail_focus);
         gfx::push_clip(Rect(0, RAIL_TOP, w + 60, view));
@@ -813,7 +813,7 @@ int run(int, char**) {
     ui::set_accent((int)store::get_int("accent", 0));
     g_rail_group = ui::id("rail");
     updater::init();
-    cast_receiver::start();
+    if (store::get_bool("cast_auto_start", false)) cast_receiver::start();
 #ifdef __ANDROID__
     {  // a coffeeflix.json copied over from the Wii U (Receive files, or adb push into the media folder)
         const auto imported = settings_import::run();

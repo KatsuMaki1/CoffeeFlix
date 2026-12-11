@@ -7,9 +7,9 @@
 #include <cstdlib>
 #include <mutex>
 #include <sstream>
-#include <thread>
 
 #include "core/http.hpp"
+#include "core/tasks.hpp"
 #include "logger/logger.hpp"
 #include "services/animesama_text.hpp"
 
@@ -85,7 +85,8 @@ std::vector<Line> parse_plain(const std::string& plain) {
 }
 
 void fetch_async(std::string key, std::string title, std::string artist, double duration) {
-    std::thread([key = std::move(key), title = std::move(title), artist = std::move(artist), duration]() {
+    tasks::submit(tasks::API, [key = std::move(key), title = std::move(title), artist = std::move(artist),
+                               duration]() -> std::function<void()> {
         std::string ct = clean_track_title(title);
         std::string ca = animesama::txt::trim(artist);
 
@@ -174,7 +175,8 @@ void fetch_async(std::string key, std::string title, std::string artist, double 
             log_message(LOG_OK, "Lyrics", "Loaded %zu lines (synced=%d) for %s", g_cur.lines.size(),
                         (int)g_cur.synced, ct.c_str());
         }
-    }).detach();
+        return nullptr;
+    });
 }
 
 }  // namespace

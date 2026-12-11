@@ -5,6 +5,7 @@
 #include "core/i18n.hpp"
 #include "core/input.hpp"
 #include "core/qr.hpp"
+#include "core/store.hpp"
 #include "core/util.hpp"
 #include "gfx/gfx.hpp"
 #include "gfx/text.hpp"
@@ -87,8 +88,13 @@ public:
         bool on = cr::running();
         if (button(id(g, "toggle"), Rect(x0 + 256, y, 240, 52),
                    on ? "Desactiver Cast" : "Activer Cast", ic::CAST, BTN_NORMAL, g)) {
-            if (on) cr::stop();
-            else cr::start();
+            if (on) {
+                cr::stop();
+                store::set_bool("cast_auto_start", false);
+            } else {
+                cr::start();
+                store::set_bool("cast_auto_start", true);
+            }
         }
         y += 74;
 

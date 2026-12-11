@@ -6,10 +6,10 @@
 #include <cstdlib>
 #include <map>
 #include <mutex>
-#include <thread>
 
 #include "core/http.hpp"
 #include "core/store.hpp"
+#include "core/tasks.hpp"
 #include "logger/logger.hpp"
 #include "services/animesama_text.hpp"
 
@@ -190,7 +190,8 @@ bool fetch_anime_details(int mal_id, int& total_eps, int& watched_eps) {
 }
 
 void sync_episode_async(std::string id, std::string base_title, std::string subtitle, int ep_num) {
-    std::thread([id = std::move(id), base_title = std::move(base_title), subtitle = std::move(subtitle), ep_num]() {
+    tasks::submit(tasks::API, [id = std::move(id), base_title = std::move(base_title), subtitle = std::move(subtitle),
+                               ep_num]() -> std::function<void()> {
         int mal_id = 0;
         int total_eps = 0;
         int watched_eps = 0;
@@ -224,7 +225,7 @@ void sync_episode_async(std::string id, std::string base_title, std::string subt
             log_message(LOG_WARNING, "MAL", "Anime not found on MAL: %s (%s)", base_title.c_str(), subtitle.c_str());
             std::lock_guard<std::mutex> lk(g_mtx);
             if (g_inflight_id == id) g_inflight_id.clear();
-            return;
+            return nullptr;
         }
 
         if (ep_num > watched_eps) {
@@ -246,7 +247,8 @@ void sync_episode_async(std::string id, std::string base_title, std::string subt
         std::lock_guard<std::mutex> lk(g_mtx);
         g_synced_id = id;
         if (g_inflight_id == id) g_inflight_id.clear();
-    }).detach();
+        return nullptr;
+    });
 }
 
 }  // namespace

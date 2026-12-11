@@ -5,11 +5,11 @@
 #include <ctime>
 #include <map>
 #include <mutex>
-#include <thread>
 
 #include "core/http.hpp"
 #include "core/md5.hpp"
 #include "core/store.hpp"
+#include "core/tasks.hpp"
 #include "logger/logger.hpp"
 #include "services/animesama_text.hpp"
 
@@ -55,14 +55,15 @@ http::Response post_lastfm(const std::map<std::string, std::string>& params, con
 }
 
 void send_async(std::map<std::string, std::string> params, std::string secret, const char* tag) {
-    std::thread([params = std::move(params), secret = std::move(secret), tag]() {
+    tasks::submit(tasks::API, [params = std::move(params), secret = std::move(secret), tag]() mutable -> std::function<void()> {
         http::Response r = post_lastfm(params, secret);
         if (!r.ok()) {
             log_message(LOG_WARNING, "LastFM", "%s failed: HTTP %ld (%s)", tag, r.status, r.error.c_str());
         } else {
             log_message(LOG_OK, "LastFM", "%s ok", tag);
         }
-    }).detach();
+        return nullptr;
+    });
 }
 
 }  // namespace

@@ -13,6 +13,7 @@
 #include <thread>
 
 #include "core/http.hpp"
+#include "core/tasks.hpp"
 #include "logger/logger.hpp"
 #include "services/animesama_text.hpp"
 
@@ -236,9 +237,10 @@ void send_chat(const std::string& text) {
         if (dumped) free(dumped);
         json_decref(obj);
     }
-    std::thread([room = std::move(room), payload_str = std::move(payload_str)]() {
+    tasks::submit(tasks::API, [room = std::move(room), payload_str = std::move(payload_str)]() -> std::function<void()> {
         http::post_json("https://ntfy.sh/cfwt-" + room, payload_str, {{"User-Agent", "CoffeeFlix/1.0"}}, 6);
-    }).detach();
+        return nullptr;
+    });
 }
 
 std::vector<ChatMsg> chat_history() {
@@ -309,9 +311,10 @@ void on_local_playback(const player::Source& src, double pos, bool paused, bool 
         json_decref(obj);
     }
 
-    std::thread([room = std::move(room), payload_str = std::move(payload_str)]() {
+    tasks::submit(tasks::API, [room = std::move(room), payload_str = std::move(payload_str)]() -> std::function<void()> {
         http::post_json("https://ntfy.sh/cfwt-" + room, payload_str, {{"User-Agent", "CoffeeFlix/1.0"}}, 6);
-    }).detach();
+        return nullptr;
+    });
 }
 
 bool poll_event(SyncEvent& out) {

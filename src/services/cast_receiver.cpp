@@ -18,6 +18,7 @@
 
 #include "core/http.hpp"
 #include "core/store.hpp"
+#include "core/tasks.hpp"
 #include "logger/logger.hpp"
 #include "platform/platform.hpp"
 #include "services/animesama_text.hpp"
@@ -418,14 +419,14 @@ void http_loop() {
         int cfd = accept(fd, (sockaddr*)&cli, &clen);
         if (cfd < 0) continue;
 
-        char buf[4096];
-        ssize_t n = recv(cfd, buf, sizeof(buf) - 1, 0);
+        std::vector<char> rbuf(4096);
+        ssize_t n = recv(cfd, rbuf.data(), rbuf.size() - 1, 0);
         if (n <= 0) {
             close(cfd);
             continue;
         }
-        buf[n] = '\0';
-        std::string req(buf, (size_t)n);
+        rbuf[n] = '\0';
+        std::string req(rbuf.data(), (size_t)n);
 
         std::string method, path;
         size_t sp1 = req.find(' ');
@@ -642,10 +643,11 @@ std::string connected_device() {
 }
 
 void refresh_pairing_code() {
-    std::thread([]() {
+    tasks::submit(tasks::API, []() -> std::function<void()> {
         std::string sid, ltok;
         ensure_lounge_credentials(sid, ltok, true);
-    }).detach();
+        return nullptr;
+    });
 }
 
 void update_state(const LiveState& st) {
